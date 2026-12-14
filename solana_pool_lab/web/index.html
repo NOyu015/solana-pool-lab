@@ -3,172 +3,382 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>SolanaPoolLab — Solana DEX Backtester & LP Risk Planner</title>
+<title>SolanaPoolLab — Institutional Solana DEX Backtester &amp; LP Risk Terminal</title>
 <style>
   :root {
-    --bg: #0b0f17;
-    --panel: #121826;
-    --panel2: #182133;
-    --border: #25324a;
-    --text: #e6edf7;
-    --muted: #93a4bd;
-    --accent: #14f195;
-    --accent2: #9945ff;
-    --warn: #f59e0b;
-    --bad: #ef4444;
-    --good: #22c55e;
+    --bg: #070a12;
+    --bg2: #0c111d;
+    --surface: rgba(15, 22, 36, 0.86);
+    --surface-solid: #0f1624;
+    --surface-hi: #162033;
+    --border: rgba(148, 163, 184, 0.14);
+    --border-hi: rgba(20, 241, 149, 0.35);
+    --text: #eef4fc;
+    --muted: #8a9bb5;
+    --dim: #5d6e87;
+    --emerald: #14f195;
+    --cyan: #38bdf8;
+    --violet: #9945ff;
+    --amber: #f59e0b;
+    --rose: #f43f5e;
+    --green: #22c55e;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.38);
   }
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
   body {
     margin: 0;
-    background: var(--bg);
+    background:
+      radial-gradient(900px 420px at 12% -6%, rgba(153, 69, 255, 0.16), transparent 60%),
+      radial-gradient(760px 380px at 88% -4%, rgba(20, 241, 149, 0.12), transparent 58%),
+      linear-gradient(180deg, #070a12 0%, #090e1a 100%);
+    background-attachment: fixed;
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
     font-size: 13px;
     line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
   }
+
+  /* Top Navigation Bar */
   header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    background: rgba(9, 13, 24, 0.82);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 10px 18px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 12px 18px;
-    background: var(--panel);
-    border-bottom: 1px solid var(--border);
   }
-  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 11px; }
   .logo {
-    width: 28px; height: 28px; border-radius: 7px;
-    background: linear-gradient(135deg, var(--accent2), var(--accent));
-    display: grid; place-items: center; font-weight: 800; color: #081018; font-size: 13px;
+    width: 32px; height: 32px; border-radius: 9px;
+    background: linear-gradient(135deg, #9945ff 0%, #38bdf8 52%, #14f195 100%);
+    display: grid; place-items: center;
+    box-shadow: 0 0 20px rgba(20, 241, 149, 0.25);
+    flex-shrink: 0;
   }
-  .brand h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 0.2px; }
-  .brand span { color: var(--muted); font-size: 12px; }
-  .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .pill {
-    padding: 4px 9px; border-radius: 999px; font-size: 11px;
-    background: var(--panel2); border: 1px solid var(--border); color: var(--muted);
+  .logo svg { width: 18px; height: 18px; }
+  .brand-title { display: flex; align-items: baseline; gap: 7px; }
+  .brand h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.2px; }
+  .brand .ver {
+    font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px;
+    background: rgba(20, 241, 149, 0.12); color: var(--emerald); border: 1px solid rgba(20, 241, 149, 0.28);
   }
-  .pill b { color: var(--accent); }
+  .brand .sub { color: var(--muted); font-size: 11.5px; margin-top: 1px; }
+
+  .nav-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .live-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 10px; border-radius: 999px; font-size: 11px; color: var(--muted);
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+  }
+  .live-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--emerald);
+    box-shadow: 0 0 8px var(--emerald);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
+  .live-badge b { color: var(--text); font-weight: 600; }
+
+  /* Buttons */
   button {
-    cursor: pointer; border-radius: 6px; border: 1px solid var(--border);
-    background: var(--panel2); color: var(--text); padding: 6px 11px; font-size: 12px; font-weight: 600;
+    cursor: pointer; border-radius: var(--radius-sm); border: 1px solid var(--border);
+    background: rgba(255,255,255,0.04); color: var(--text);
+    padding: 7px 12px; font-size: 12px; font-weight: 600;
+    transition: all 0.15s ease;
   }
+  button:hover:not(:disabled) { border-color: rgba(255,255,255,0.24); background: rgba(255,255,255,0.08); }
   button.primary {
-    background: linear-gradient(135deg, #14f195, #0ec47a);
-    color: #07130e; border-color: #14f195;
+    background: linear-gradient(135deg, #14f195 0%, #06d6a0 100%);
+    color: #04130d; border-color: transparent;
+    box-shadow: 0 4px 16px rgba(20, 241, 149, 0.22);
+  }
+  button.primary:hover:not(:disabled) {
+    filter: brightness(1.06);
+    box-shadow: 0 6px 20px rgba(20, 241, 149, 0.34);
   }
   button.wallet {
-    background: linear-gradient(135deg, #9945ff, #7928ca);
-    color: #fff; border-color: #9945ff;
+    background: linear-gradient(135deg, #9945ff 0%, #6d28d9 100%);
+    color: #fff; border-color: rgba(153, 69, 255, 0.5);
+    box-shadow: 0 4px 14px rgba(153, 69, 255, 0.24);
   }
-  button:disabled { opacity: 0.55; cursor: not-allowed; }
-  .wrap { max-width: 1220px; margin: 0 auto; padding: 14px 16px 36px; }
-  .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
-  .tab {
-    padding: 7px 13px; border-radius: 7px; background: var(--panel);
-    border: 1px solid var(--border); color: var(--muted); font-weight: 600; font-size: 12px;
+  button.wallet:hover:not(:disabled) { filter: brightness(1.09); }
+  button.sm { padding: 4px 9px; font-size: 11px; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Layout */
+  .wrap { max-width: 1260px; margin: 0 auto; padding: 14px 18px 40px; }
+
+  /* Active Pool Spotlight Banner */
+  .spotlight {
+    display: grid;
+    grid-template-columns: minmax(220px, 1.4fr) repeat(4, minmax(110px, 1fr));
+    gap: 10px;
+    background: linear-gradient(135deg, rgba(153, 69, 255, 0.10) 0%, rgba(15, 22, 36, 0.92) 48%, rgba(20, 241, 149, 0.08) 100%);
+    border: 1px solid rgba(20, 241, 149, 0.22);
+    border-radius: var(--radius);
+    padding: 12px 15px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+    align-items: center;
   }
-  .tab.active { background: var(--panel2); color: var(--accent); border-color: var(--accent); }
+  @media (max-width: 820px) { .spotlight { grid-template-columns: 1fr 1fr; } }
+  .spot-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .spot-pair { font-size: 15px; font-weight: 700; letter-spacing: -0.2px; }
+  .spot-addr { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .spot-stat .k { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+  .spot-stat .v { font-size: 14px; font-weight: 700; margin-top: 2px; }
+
+  /* Cards */
   .card {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-    padding: 13px 15px; margin-bottom: 12px;
+    background: var(--surface);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
   }
-  .card h2 { margin: 0 0 10px; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
-  .grid { display: grid; gap: 10px; }
-  .grid-2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-  .grid-4 { grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); }
-  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
-  label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); }
+  .card-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; margin-bottom: 11px;
+  }
+  .card h2 { margin: 0; font-size: 13.5px; font-weight: 700; letter-spacing: -0.1px; }
+  .card-sub { font-size: 11.5px; color: var(--muted); }
+
+  /* Segmented Module Tabs */
+  .tabs {
+    display: inline-flex; gap: 4px; padding: 4px;
+    background: rgba(15, 22, 36, 0.9);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .tab {
+    padding: 7px 14px; border-radius: 7px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); font-weight: 600; font-size: 12px;
+  }
+  .tab:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+  .tab.active {
+    background: linear-gradient(135deg, rgba(20, 241, 149, 0.16), rgba(56, 189, 248, 0.12));
+    color: var(--emerald);
+    border-color: rgba(20, 241, 149, 0.32);
+  }
+
+  /* Controls & Inputs */
+  .controls { display: flex; flex-wrap: wrap; gap: 9px; align-items: end; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); font-weight: 500; }
   input, select {
-    background: var(--bg); color: var(--text); border: 1px solid var(--border);
-    border-radius: 6px; padding: 6px 9px; font-size: 12px; min-width: 110px;
+    background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 7px 10px; font-size: 12px; min-width: 115px; outline: none;
+    transition: border-color 0.15s ease;
   }
+  input:focus, select:focus { border-color: var(--emerald); }
   input.wide { min-width: 240px; flex: 1; }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; align-items: center; }
+  .chip-label { font-size: 11px; color: var(--dim); margin-right: 2px; }
   .chip {
-    font-size: 11px; padding: 3px 8px; border-radius: 999px;
-    background: var(--bg); border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+    font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border); color: var(--muted);
+    cursor: pointer; transition: all 0.14s ease;
   }
-  .chip:hover, .chip.active { border-color: var(--accent); color: var(--accent); }
+  .chip:hover, .chip.active {
+    border-color: rgba(20, 241, 149, 0.5); color: var(--emerald); background: rgba(20, 241, 149, 0.08);
+  }
+
+  /* DEX Badges */
+  .dex-badge {
+    display: inline-block; padding: 2px 7px; border-radius: 5px;
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px;
+    border: 1px solid transparent;
+  }
+  .dex-orca { background: rgba(245, 158, 11, 0.13); color: #fbbf24; border-color: rgba(245, 158, 11, 0.3); }
+  .dex-raydium { background: rgba(56, 189, 248, 0.13); color: #38bdf8; border-color: rgba(56, 189, 248, 0.3); }
+  .dex-meteora { background: rgba(153, 69, 255, 0.15); color: #c084fc; border-color: rgba(153, 69, 255, 0.35); }
+  .dex-pump { background: rgba(20, 241, 149, 0.13); color: #14f195; border-color: rgba(20, 241, 149, 0.3); }
+  .dex-other { background: rgba(148, 163, 184, 0.12); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.25); }
+
+  /* Grids & KPI Cards */
+  .grid { display: grid; gap: 10px; }
+  .grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .grid-4 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
   .kpi {
-    background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px;
+    position: relative; overflow: hidden;
+    background: linear-gradient(180deg, rgba(22, 32, 51, 0.65), rgba(10, 15, 27, 0.85));
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
   }
-  .kpi .k { font-size: 11px; color: var(--muted); }
-  .kpi .v { font-size: 16px; font-weight: 700; margin-top: 2px; }
-  .good { color: var(--good); }
-  .bad { color: var(--bad); }
-  .warn { color: var(--warn); }
+  .kpi.accent { border-color: rgba(20, 241, 149, 0.3); }
+  .kpi .k { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.35px; }
+  .kpi .v { font-size: 16px; font-weight: 700; margin-top: 3px; letter-spacing: -0.3px; }
+  .kpi .s { font-size: 11px; color: var(--dim); margin-top: 2px; }
+  .good { color: var(--emerald); }
+  .bad { color: var(--rose); }
+  .warn { color: var(--amber); }
+
+  /* Warning Banners */
   .banner {
-    padding: 8px 10px; border-radius: 7px; font-size: 12px; margin-bottom: 6px;
-    border: 1px solid var(--border); background: var(--bg);
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 11px; border-radius: var(--radius-sm); font-size: 12px; margin-bottom: 6px;
+    border: 1px solid var(--border); background: rgba(15, 22, 36, 0.7);
   }
-  .banner.HIGH { border-color: rgba(239,68,68,.55); background: rgba(239,68,68,.09); }
-  .banner.MEDIUM { border-color: rgba(245,158,11,.55); background: rgba(245,158,11,.09); }
-  .banner.INFO { border-color: rgba(20,241,149,.35); background: rgba(20,241,149,.06); }
+  .banner.HIGH { border-color: rgba(244, 63, 94, 0.45); background: rgba(244, 63, 94, 0.09); }
+  .banner.MEDIUM { border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.09); }
+  .banner.INFO { border-color: rgba(20, 241, 149, 0.28); background: rgba(20, 241, 149, 0.06); }
+  .sev-tag {
+    font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px;
+    text-transform: uppercase; flex-shrink: 0;
+  }
+  .HIGH .sev-tag { background: rgba(244,63,94,.22); color: #fda4af; }
+  .MEDIUM .sev-tag { background: rgba(245,158,11,.22); color: #fcd34d; }
+  .INFO .sev-tag { background: rgba(20,241,149,.18); color: #6ee7b7; }
+
+  /* Cost Waterfall & Range Visualizers */
+  .vis-strip {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 10px;
+  }
+  .vis-title { font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 7px; display: flex; justify-content: space-between; }
+  .bar-row { display: grid; grid-template-columns: 120px 1fr 68px; gap: 8px; align-items: center; margin-bottom: 5px; font-size: 11.5px; }
+  .bar-track { height: 7px; border-radius: 999px; background: rgba(255,255,255,0.06); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; }
+
+  /* Interactive Chart Box */
+  .chart-wrap {
+    position: relative;
+    margin-top: 10px;
+    background: linear-gradient(180deg, rgba(11, 16, 28, 0.95), rgba(7, 10, 18, 0.98));
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px 8px;
+  }
+  .legend { display: flex; gap: 14px; font-size: 11px; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap; align-items: center; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; }
+  .chart-box { position: relative; width: 100%; height: 235px; }
+  .chart-tooltip {
+    position: absolute; pointer-events: none; display: none;
+    background: rgba(11, 16, 28, 0.95);
+    border: 1px solid rgba(20, 241, 149, 0.4);
+    border-radius: 8px; padding: 7px 9px; font-size: 11px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5); z-index: 10; min-width: 155px;
+  }
+  .chart-tooltip .tt-time { color: var(--muted); margin-bottom: 4px; font-size: 10.5px; }
+  .chart-tooltip .tt-row { display: flex; justify-content: space-between; gap: 10px; }
+
+  /* Tables */
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
-  th { color: var(--muted); font-weight: 600; font-size: 11px; }
-  tr:hover td { background: rgba(255,255,255,.02); }
-  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
-  .chart-box {
-    width: 100%; height: 220px; background: var(--bg); border: 1px solid var(--border);
-    border-radius: 8px; padding: 8px; overflow: hidden;
-  }
-  .legend { display: flex; gap: 14px; font-size: 11px; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap; }
-  .legend i { display: inline-block; width: 10px; height: 3px; vertical-align: middle; margin-right: 4px; }
-  .hidden { display: none; }
-  .status { font-size: 12px; color: var(--muted); margin-top: 6px; }
-  .source-line { font-size: 11px; color: var(--muted); word-break: break-all; margin-top: 8px; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid rgba(148,163,184,0.1); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.35px; position: sticky; top: 0; background: var(--surface-solid); z-index: 2; }
+  tr.selectable { cursor: pointer; transition: background 0.12s ease; }
+  tr.selectable:hover td { background: rgba(56, 189, 248, 0.06); }
+  tr.selected-row td { background: rgba(20, 241, 149, 0.08); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; }
   .scroll { overflow-x: auto; }
+  .hidden { display: none; }
+  .status { font-size: 11.5px; color: var(--muted); margin-top: 7px; }
+  .source-line {
+    font-size: 11px; color: var(--dim); word-break: break-all; margin-top: 9px;
+    padding-top: 8px; border-top: 1px dashed rgba(148,163,184,0.14);
+  }
+  .heat-bar { display: inline-block; width: 44px; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.08); vertical-align: middle; margin-left: 5px; overflow: hidden; }
+  .heat-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #38bdf8, #14f195); }
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">
-    <div class="logo">SP</div>
-    <div>
-      <h1>SolanaPoolLab</h1>
-      <span>Survivorship-Bias-Free Solana DEX Backtester &amp; LP Risk Planner</span>
+  <div class="nav-inner">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#061018" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 17 9 11 13 15 21 7"></polyline>
+          <polyline points="15 7 21 7 21 13"></polyline>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">
+          <h1>SolanaPoolLab</h1>
+          <span class="ver">LIVE MAINNET</span>
+        </div>
+        <div class="sub">Survivorship-Bias-Free Solana DEX Backtester &amp; LP Risk Terminal</div>
+      </div>
     </div>
-  </div>
-  <div class="header-right">
-    <span class="pill">Data: <b>CoinGecko Onchain + Solana RPC</b></span>
-    <button class="wallet" id="walletBtn" onclick="connectWallet()">Connect Phantom / Solflare</button>
+    <div class="nav-right">
+      <span class="live-badge"><span class="live-dot"></span><b>CoinGecko Onchain</b> + Solana RPC</span>
+      <button class="wallet" id="walletBtn" onclick="connectWallet()">Connect Phantom / Solflare</button>
+    </div>
   </div>
 </header>
 
 <div class="wrap">
+  <!-- Active Selected Pool Spotlight -->
+  <div class="spotlight" id="spotlightBar">
+    <div>
+      <div class="spot-title">
+        <span class="spot-pair" id="spotPair">Loading SOL / USDC...</span>
+        <span class="dex-badge dex-orca" id="spotDex">SOLANA</span>
+      </div>
+      <div class="spot-addr mono" id="spotAddr">Fetching live CoinGecko Solana pool feed...</div>
+    </div>
+    <div class="spot-stat"><div class="k">Pool TVL</div><div class="v" id="spotTvl">—</div></div>
+    <div class="spot-stat"><div class="k">24h Volume</div><div class="v" id="spotVol">—</div></div>
+    <div class="spot-stat"><div class="k">Swap Fee Tier</div><div class="v" id="spotFee">—</div></div>
+    <div class="spot-stat"><div class="k">24h Change</div><div class="v" id="spotChg">—</div></div>
+  </div>
+
+  <!-- Pool Explorer Card -->
   <div class="card">
     <div class="controls">
       <label style="flex:1;min-width:220px;">
-        Search Solana Token / Paste Pool Address (Raydium, Orca, Meteora, PumpSwap)
-        <input class="wide" id="searchInput" value="SOL" placeholder="SOL, JUP, BONK, WIF, or pool address..." />
+        Search Solana Token or Paste Any Pool / Mint Address
+        <input class="wide" id="searchInput" value="SOL" placeholder="SOL, JUP, BONK, WIF, or Raydium/Orca/Meteora pool address..." onkeydown="if(event.key==='Enter')searchPools()" />
       </label>
       <button class="primary" onclick="searchPools()">Find Live Pools</button>
-      <button onclick="loadTrending()">Trending Solana Pools</button>
+      <button onclick="loadTrending()">Trending Pools</button>
     </div>
     <div class="chips" id="quickTokens">
-      <span class="chip" onclick="quickSearch('SOL')">SOL</span>
-      <span class="chip" onclick="quickSearch('JUP')">JUP</span>
-      <span class="chip" onclick="quickSearch('JITOSOL')">JITOSOL</span>
-      <span class="chip" onclick="quickSearch('RAY')">RAY</span>
-      <span class="chip" onclick="quickSearch('BONK')">BONK</span>
-      <span class="chip" onclick="quickSearch('WIF')">WIF</span>
-      <span class="chip" onclick="quickSearch('POPCAT')">POPCAT</span>
+      <span class="chip-label">Quick Pairs:</span>
+      <span class="chip active" onclick="quickSearch('SOL', this)">SOL</span>
+      <span class="chip" onclick="quickSearch('JUP', this)">JUP</span>
+      <span class="chip" onclick="quickSearch('JITOSOL', this)">JITOSOL</span>
+      <span class="chip" onclick="quickSearch('RAY', this)">RAY</span>
+      <span class="chip" onclick="quickSearch('BONK', this)">BONK</span>
+      <span class="chip" onclick="quickSearch('WIF', this)">WIF</span>
+      <span class="chip" onclick="quickSearch('POPCAT', this)">POPCAT</span>
     </div>
     <div class="status" id="poolStatus">Loading live Solana pools from CoinGecko Onchain API...</div>
-    <div class="scroll" style="margin-top:8px;max-height:190px;overflow-y:auto;">
+    <div class="scroll" style="margin-top:8px;max-height:185px;overflow-y:auto;">
       <table>
         <thead>
-          <tr><th>Pool</th><th>DEX</th><th>Fee</th><th>TVL (USD)</th><th>24h Vol</th><th>24h Chg</th><th>Action</th></tr>
+          <tr><th>Pool</th><th>DEX</th><th>Fee</th><th>TVL (USD)</th><th>24h Volume</th><th>Vol / TVL</th><th>24h Chg</th><th></th></tr>
         </thead>
         <tbody id="poolTableBody"></tbody>
       </table>
     </div>
   </div>
 
+  <!-- Module Tabs -->
   <div class="tabs">
     <button class="tab active" data-tab="backtest" onclick="switchTab('backtest')">1. DEX Strategy Backtester</button>
     <button class="tab" data-tab="lp" onclick="switchTab('lp')">2. LP IL vs Fee Planner</button>
@@ -178,10 +388,12 @@
   <!-- TAB 1: BACKTESTER -->
   <section id="tab-backtest">
     <div class="card">
-      <h2>
-        <span>Realistic Solana DEX Backtester (Explicit Fee + AMM Price Impact)</span>
-        <span class="mono" id="selectedPoolLabel" style="color:var(--accent)">No pool selected</span>
-      </h2>
+      <div class="card-head">
+        <div>
+          <h2>DEX Strategy Backtester</h2>
+          <div class="card-sub">Models constant-product AMM price impact + DEX swap fees + survivorship-bias flags on real hourly pool OHLCV</div>
+        </div>
+      </div>
       <div class="controls">
         <label>Strategy
           <select id="btStrategy">
@@ -194,27 +406,32 @@
         <label>Order Size (USD)
           <input id="btSize" type="number" value="5000" min="50" step="500" />
         </label>
-        <label>Candles (1h)
+        <label>Window (1h Candles)
           <input id="btLimit" type="number" value="168" min="24" max="500" />
         </label>
-        <label>Extra Slippage (bps)
+        <label>Extra MEV Slippage (bps)
           <input id="btSlip" type="number" value="5" min="0" step="1" />
         </label>
-        <button class="primary" id="btRunBtn" onclick="runBacktest()">Run Backtest</button>
+        <button class="primary" id="btRunBtn" onclick="runBacktest()">Run Live Backtest</button>
       </div>
+
       <div id="btWarnings" style="margin-top:10px;"></div>
       <div class="grid grid-4" id="btKpis" style="margin-top:10px;"></div>
-      <div style="margin-top:12px;">
+      <div class="vis-strip" id="btWaterfall" style="display:none;"></div>
+
+      <div class="chart-wrap">
         <div class="legend">
-          <span><i style="background:#14f195"></i>Net Strategy (after fees + AMM impact)</span>
-          <span><i style="background:#9945ff"></i>Gross Strategy (naive zero-cost)</span>
+          <span><i style="background:#14f195"></i>Net Strategy (Real Fill)</span>
+          <span><i style="background:#9945ff"></i>Gross Strategy (Naive 0-Cost)</span>
           <span><i style="background:#64748b"></i>Buy &amp; Hold</span>
+          <span style="margin-left:auto;color:var(--dim)">Hover chart for exact candle readout</span>
         </div>
         <div class="chart-box" id="btChart"></div>
       </div>
-      <div class="scroll" style="margin-top:10px;max-height:200px;overflow-y:auto;">
+
+      <div class="scroll" style="margin-top:11px;max-height:200px;overflow-y:auto;">
         <table>
-          <thead><tr><th>Time (UTC)</th><th>Action</th><th>Fill Price</th><th>Cost (bps)</th><th>Closed Net PnL</th></tr></thead>
+          <thead><tr><th>Time (UTC)</th><th>Action</th><th>Fill Price</th><th>1-Way Cost</th><th>Closed Trade Net PnL</th></tr></thead>
           <tbody id="btTrades"></tbody>
         </table>
       </div>
@@ -225,25 +442,33 @@
   <!-- TAB 2: LP PLANNER -->
   <section id="tab-lp" class="hidden">
     <div class="card">
-      <h2><span>Concentrated &amp; Full-Range LP Planner (Fee Income vs Impermanent Loss)</span></h2>
+      <div class="card-head">
+        <div>
+          <h2>Concentrated &amp; Full-Range LP Planner</h2>
+          <div class="card-sub">Simulates exact Uniswap v2/v3 (Orca Whirlpool / Raydium CLMM) Impermanent Loss vs realized fee yield</div>
+        </div>
+      </div>
       <div class="controls">
         <label>Deposit (USD)
           <input id="lpDeposit" type="number" value="10000" min="100" step="1000" />
         </label>
-        <label>Price Range ±% (0 = Full Range)
+        <label>Range ±% (0 = Full Range)
           <input id="lpRange" type="number" value="20" min="0" max="95" step="5" />
         </label>
         <label>History Window (Hours)
           <input id="lpLimit" type="number" value="168" min="24" max="500" />
         </label>
         <button class="primary" onclick="runLpPlan()">Simulate LP Position</button>
-        <button onclick="runLpCompare()">Compare DEX Pools for Current Search</button>
+        <button onclick="runLpCompare()">Compare DEX Pools</button>
       </div>
       <div class="grid grid-4" id="lpKpis" style="margin-top:10px;"></div>
-      <div style="margin-top:12px;">
+      <div class="vis-strip" id="lpRangeVis" style="display:none;"></div>
+
+      <div class="chart-wrap">
         <div class="legend">
-          <span><i style="background:#14f195"></i>LP Position (with Fees - IL)</span>
-          <span><i style="background:#64748b"></i>50/50 HODL Value</span>
+          <span><i style="background:#14f195"></i>LP Net Value (Fees - IL)</span>
+          <span><i style="background:#64748b"></i>50/50 HODL Benchmark</span>
+          <span style="margin-left:auto;color:var(--dim)">Hover chart for exact USD value &amp; IL</span>
         </div>
         <div class="chart-box" id="lpChart"></div>
       </div>
@@ -251,11 +476,16 @@
     </div>
 
     <div class="card">
-      <h2><span>Multi-DEX LP Comparison (Raydium vs Orca vs Meteora)</span></h2>
+      <div class="card-head">
+        <div>
+          <h2>Multi-DEX Pool Comparison (Raydium vs Orca vs Meteora)</h2>
+          <div class="card-sub">Ranked by liquidity-screened full-range fee APR and $5,000 swap impact</div>
+        </div>
+      </div>
       <div class="scroll">
         <table>
           <thead>
-            <tr><th>Pool</th><th>DEX</th><th>Fee</th><th>TVL</th><th>24h Vol</th><th>Vol/TVL</th><th>Est Full-Range APR</th><th>Est Daily Fee</th><th>$5k Impact</th></tr>
+            <tr><th>Pool</th><th>DEX</th><th>Fee</th><th>TVL</th><th>24h Vol</th><th>Vol/TVL</th><th>Est Fee APR</th><th>Est Daily Fee</th><th>$5k Impact</th></tr>
           </thead>
           <tbody id="lpCompareBody"></tbody>
         </table>
@@ -267,12 +497,17 @@
   <section id="tab-audit" class="hidden">
     <div class="grid grid-2">
       <div class="card">
-        <h2><span>Live Pool Execution-Quality &amp; Slippage Audit</span></h2>
-        <button class="primary" onclick="runExecutionAudit()">Audit Selected Pool Trades</button>
-        <div class="grid grid-4" id="auditKpis" style="margin-top:10px;"></div>
-        <div class="scroll" style="margin-top:10px;max-height:240px;overflow-y:auto;">
+        <div class="card-head">
+          <div>
+            <h2>Live Pool Execution-Quality Audit</h2>
+            <div class="card-sub">Measures realized fill slippage across recent onchain swaps vs median price</div>
+          </div>
+          <button class="primary sm" onclick="runExecutionAudit()">Audit Selected Pool</button>
+        </div>
+        <div class="grid grid-4" id="auditKpis"></div>
+        <div class="scroll" style="margin-top:10px;max-height:250px;overflow-y:auto;">
           <table>
-            <thead><tr><th>Side</th><th>Volume</th><th>Price</th><th>Est Slippage</th></tr></thead>
+            <thead><tr><th>Side</th><th>Volume</th><th>Fill Price</th><th>Est Slippage</th></tr></thead>
             <tbody id="auditTrades"></tbody>
           </table>
         </div>
@@ -280,15 +515,20 @@
       </div>
 
       <div class="card">
-        <h2><span>Solana Wallet Live Valuation (Solana RPC + CoinGecko)</span></h2>
+        <div class="card-head">
+          <div>
+            <h2>Solana Wallet Live Valuation</h2>
+            <div class="card-sub">Reads live SOL + SPL accounts from Solana Mainnet RPC, valued via CoinGecko</div>
+          </div>
+        </div>
         <div class="controls">
-          <label style="flex:1">Solana Wallet Address (or click Connect above)
-            <input class="wide" id="walletInput" placeholder="Paste any Solana public key..." />
+          <label style="flex:1">Solana Public Key (or click Connect Wallet)
+            <input class="wide" id="walletInput" placeholder="Paste any Solana wallet address..." onkeydown="if(event.key==='Enter')inspectWallet()" />
           </label>
-          <button class="primary" onclick="inspectWallet()">Inspect Wallet</button>
+          <button class="primary" onclick="inspectWallet()">Inspect</button>
         </div>
         <div class="grid grid-4" id="walletKpis" style="margin-top:10px;"></div>
-        <div class="scroll" style="margin-top:10px;max-height:240px;overflow-y:auto;">
+        <div class="scroll" style="margin-top:10px;max-height:250px;overflow-y:auto;">
           <table>
             <thead><tr><th>Token</th><th>Balance</th><th>CoinGecko Price</th><th>Value (USD)</th></tr></thead>
             <tbody id="walletBody"></tbody>
@@ -302,14 +542,15 @@
 
 <script>
 let selectedPool = null;
+let loadedPools = [];
 
 function fmtUsd(v) {
   if (v === null || v === undefined || isNaN(v)) return '—';
-  const n = Number(v);
-  if (Math.abs(n) >= 1e9) return '$' + (n/1e9).toFixed(2) + 'B';
-  if (Math.abs(n) >= 1e6) return '$' + (n/1e6).toFixed(2) + 'M';
-  if (Math.abs(n) >= 1e3) return '$' + (n/1e3).toFixed(1) + 'K';
-  return '$' + n.toFixed(2);
+  const n = Number(v), a = Math.abs(n), s = n < 0 ? '-' : '';
+  if (a >= 1e9) return s + '$' + (a/1e9).toFixed(2) + 'B';
+  if (a >= 1e6) return s + '$' + (a/1e6).toFixed(2) + 'M';
+  if (a >= 1e3) return s + '$' + (a/1e3).toFixed(1) + 'K';
+  return s + '$' + a.toFixed(2);
 }
 function fmtPct(v) {
   if (v === null || v === undefined || isNaN(v)) return '—';
@@ -317,13 +558,30 @@ function fmtPct(v) {
   return (n >= 0 ? '+' : '') + n.toFixed(2) + '%';
 }
 function clsNum(v) { return Number(v) >= 0 ? 'good' : 'bad'; }
+function dexClass(dex) {
+  const d = (dex || '').toLowerCase();
+  if (d.includes('orca')) return 'dex-orca';
+  if (d.includes('raydium')) return 'dex-raydium';
+  if (d.includes('meteora')) return 'dex-meteora';
+  if (d.includes('pump')) return 'dex-pump';
+  return 'dex-other';
+}
 
 function switchTab(name) {
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   ['backtest','lp','audit'].forEach(t => document.getElementById('tab-'+t).classList.toggle('hidden', t !== name));
+  if (name === 'lp' && selectedPool && !document.getElementById('lpKpis').innerHTML) {
+    runLpPlan();
+    runLpCompare();
+  }
+  if (name === 'audit' && selectedPool && !document.getElementById('auditKpis').innerHTML) {
+    runExecutionAudit();
+  }
 }
 
-function quickSearch(sym) {
+function quickSearch(sym, el) {
+  document.querySelectorAll('#quickTokens .chip').forEach(c => c.classList.remove('active'));
+  if (el) el.classList.add('active');
   document.getElementById('searchInput').value = sym;
   searchPools();
 }
@@ -354,23 +612,29 @@ async function loadTrending() {
 }
 
 function renderPoolTable(pools, source) {
+  loadedPools = pools;
   const tbody = document.getElementById('poolTableBody');
   tbody.innerHTML = '';
   if (!pools.length) {
     document.getElementById('poolStatus').textContent = 'No pools found.';
     return;
   }
-  document.getElementById('poolStatus').textContent = `Loaded ${pools.length} live Solana pools (${source})`;
+  document.getElementById('poolStatus').textContent = `Loaded ${pools.length} live Solana pools from CoinGecko Onchain`;
   pools.forEach((p, idx) => {
+    const vt = p.reserve_usd > 0 ? p.volume_24h_usd / p.reserve_usd : 0;
+    const heatPct = Math.min(100, vt * 18);
     const tr = document.createElement('tr');
+    tr.className = 'selectable' + (selectedPool && selectedPool.address === p.address ? ' selected-row' : '');
+    tr.onclick = () => selectPool(p, true);
     tr.innerHTML = `
-      <td><b>${p.name}</b><div class="mono" style="color:var(--muted)">${p.address.slice(0,8)}…${p.address.slice(-6)}</div></td>
-      <td>${p.dex}</td>
+      <td><b>${p.name}</b><div class="mono" style="color:var(--dim)">${p.address.slice(0,8)}…${p.address.slice(-6)}</div></td>
+      <td><span class="dex-badge ${dexClass(p.dex)}">${p.dex}</span></td>
       <td>${p.fee_bps} bps</td>
       <td>${fmtUsd(p.reserve_usd)}</td>
-      <td>${fmtUsd(p.volume_24h_usd)}</td>
-      <td class="${clsNum(p.price_change_24h_pct)}">${fmtPct(p.price_change_24h_pct)}</td>
-      <td><button onclick='selectPool(${JSON.stringify(p).replace(/'/g,"&#39;")})'>Select</button></td>
+      <td><b>${fmtUsd(p.volume_24h_usd)}</b></td>
+      <td>${vt.toFixed(2)}x<span class="heat-bar"><i style="width:${heatPct}%"></i></span></td>
+      <td class="${clsNum(p.price_change_24h_pct)}"><b>${fmtPct(p.price_change_24h_pct)}</b></td>
+      <td><button class="sm" onclick='event.stopPropagation();selectPool(loadedPools[${idx}], true)'>Analyze</button></td>
     `;
     tbody.appendChild(tr);
     if (idx === 0 && !selectedPool) selectPool(p, true);
@@ -379,40 +643,114 @@ function renderPoolTable(pools, source) {
 
 function selectPool(p, autoRun=false) {
   selectedPool = p;
-  document.getElementById('selectedPoolLabel').textContent = `${p.name} (${p.dex}, TVL ${fmtUsd(p.reserve_usd)})`;
-  if (autoRun) runBacktest();
+  document.getElementById('spotPair').textContent = p.name;
+  const dexEl = document.getElementById('spotDex');
+  dexEl.textContent = p.dex;
+  dexEl.className = 'dex-badge ' + dexClass(p.dex);
+  document.getElementById('spotAddr').textContent = p.address;
+  document.getElementById('spotTvl').textContent = fmtUsd(p.reserve_usd);
+  document.getElementById('spotVol').textContent = fmtUsd(p.volume_24h_usd);
+  document.getElementById('spotFee').textContent = p.fee_bps + ' bps';
+  const chgEl = document.getElementById('spotChg');
+  chgEl.textContent = fmtPct(p.price_change_24h_pct);
+  chgEl.className = 'v ' + clsNum(p.price_change_24h_pct);
+
+  document.querySelectorAll('#poolTableBody tr').forEach((tr, i) => {
+    tr.classList.toggle('selected-row', loadedPools[i] && loadedPools[i].address === p.address);
+  });
+
+  if (autoRun) {
+    runBacktest();
+    if (!document.getElementById('tab-lp').classList.contains('hidden')) runLpPlan();
+    if (!document.getElementById('tab-audit').classList.contains('hidden')) runExecutionAudit();
+  }
 }
 
-function drawMultiLineSvg(containerId, seriesList) {
+function drawInteractiveChart(containerId, times, seriesList, valueFormatter) {
   const box = document.getElementById(containerId);
-  const w = 900, h = 200, pad = 26;
+  const w = 960, h = 230, padL = 56, padR = 16, padT = 16, padB = 26;
   const allVals = seriesList.flatMap(s => s.values);
-  if (allVals.length < 2) { box.innerHTML = '<div style="color:var(--muted);padding:16px">Not enough data points.</div>'; return; }
+  if (allVals.length < 2) {
+    box.innerHTML = '<div style="color:var(--muted);padding:18px">Not enough data points.</div>';
+    return;
+  }
   let minV = Math.min(...allVals), maxV = Math.max(...allVals);
-  if (maxV - minV < 1e-9) { maxV += 0.01; minV -= 0.01; }
+  const span = Math.max(maxV - minV, 1e-6);
+  minV -= span * 0.06;
+  maxV += span * 0.06;
   const n = seriesList[0].values.length;
-  const xOf = i => pad + (i / Math.max(1, n - 1)) * (w - 2 * pad);
-  const yOf = v => h - pad - ((v - minV) / (maxV - minV)) * (h - 2 * pad);
+  const xOf = i => padL + (i / Math.max(1, n - 1)) * (w - padL - padR);
+  const yOf = v => h - padB - ((v - minV) / (maxV - minV)) * (h - padT - padB);
+
+  const gradId = 'grad_' + containerId;
+  let grid = '';
+  for (let g = 0; g <= 4; g++) {
+    const val = minV + (g / 4) * (maxV - minV);
+    const y = yOf(val);
+    grid += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w-padR}" y2="${y.toFixed(1)}" stroke="rgba(148,163,184,0.12)" stroke-dasharray="${g===0?'':'3,3'}" />`;
+    grid += `<text x="${padL-6}" y="${(y+3.5).toFixed(1)}" text-anchor="end" fill="#7c8ea8" font-size="10.5">${valueFormatter(val)}</text>`;
+  }
 
   let paths = '';
+  // Subtle area fill under primary (last) series
+  const prim = seriesList[seriesList.length - 1];
+  const areaPts = `${xOf(0).toFixed(1)},${(h-padB).toFixed(1)} ` +
+    prim.values.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ') +
+    ` ${xOf(n-1).toFixed(1)},${(h-padB).toFixed(1)}`;
+  paths += `<polygon fill="url(#${gradId})" points="${areaPts}" />`;
+
   for (const s of seriesList) {
     const pts = s.values.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ');
-    paths += `<polyline fill="none" stroke="${s.color}" stroke-width="${s.width || 2}" points="${pts}" />`;
+    paths += `<polyline fill="none" stroke="${s.color}" stroke-width="${s.width || 2}" stroke-linejoin="round" stroke-linecap="round" points="${pts}" />`;
   }
+
+  const t0 = new Date(times[0] * 1000).toISOString().slice(5, 16).replace('T', ' ');
+  const tMid = new Date(times[Math.floor(n/2)] * 1000).toISOString().slice(5, 16).replace('T', ' ');
+  const tEnd = new Date(times[n-1] * 1000).toISOString().slice(5, 16).replace('T', ' ');
+
   box.innerHTML = `
-    <svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" preserveAspectRatio="none">
-      <line x1="${pad}" y1="${pad}" x2="${w-pad}" y2="${pad}" stroke="#1e293b" stroke-dasharray="3,3" />
-      <line x1="${pad}" y1="${h-pad}" x2="${w-pad}" y2="${h-pad}" stroke="#1e293b" />
-      <text x="${pad}" y="14" fill="#93a4bd" font-size="11">${maxV.toFixed(3)}</text>
-      <text x="${pad}" y="${h-6}" fill="#93a4bd" font-size="11">${minV.toFixed(3)}</text>
+    <svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" style="display:block">
+      <defs>
+        <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${prim.color}" stop-opacity="0.22" />
+          <stop offset="100%" stop-color="${prim.color}" stop-opacity="0.0" />
+        </linearGradient>
+      </defs>
+      ${grid}
       ${paths}
-    </svg>`;
+      <line id="${containerId}_cross" x1="0" y1="${padT}" x2="0" y2="${h-padB}" stroke="rgba(255,255,255,0.28)" stroke-dasharray="3,3" visibility="hidden" />
+      <text x="${padL}" y="${h-7}" fill="#64748b" font-size="10.5">${t0} UTC</text>
+      <text x="${(w/2).toFixed(0)}" y="${h-7}" text-anchor="middle" fill="#64748b" font-size="10.5">${tMid} UTC</text>
+      <text x="${w-padR}" y="${h-7}" text-anchor="end" fill="#64748b" font-size="10.5">${tEnd} UTC</text>
+    </svg>
+    <div class="chart-tooltip" id="${containerId}_tt"></div>`;
+
+  const svg = box.querySelector('svg');
+  const cross = document.getElementById(containerId + '_cross');
+  const tt = document.getElementById(containerId + '_tt');
+  svg.onmousemove = (ev) => {
+    const rect = svg.getBoundingClientRect();
+    const rx = ((ev.clientX - rect.left) / rect.width) * w;
+    const idx = Math.max(0, Math.min(n - 1, Math.round(((rx - padL) / (w - padL - padR)) * (n - 1))));
+    const cx = xOf(idx);
+    cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.setAttribute('visibility', 'visible');
+    const ts = new Date(times[idx] * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+    tt.innerHTML = `<div class="tt-time">${ts}</div>` +
+      seriesList.slice().reverse().map(s =>
+        `<div class="tt-row"><span style="color:${s.color}">${s.label}</span><b>${valueFormatter(s.values[idx])}</b></div>`
+      ).join('');
+    tt.style.display = 'block';
+    const leftPx = ev.clientX - rect.left;
+    tt.style.left = (leftPx > rect.width * 0.65 ? leftPx - 175 : leftPx + 14) + 'px';
+    tt.style.top = '12px';
+  };
+  svg.onmouseleave = () => { cross.setAttribute('visibility', 'hidden'); tt.style.display = 'none'; };
 }
 
 async function runBacktest() {
   if (!selectedPool) return;
   const btn = document.getElementById('btRunBtn');
-  btn.disabled = true; btn.textContent = 'Running...';
+  btn.disabled = true; btn.textContent = 'Simulating...';
   try {
     const res = await fetch('/api/backtest', {
       method: 'POST',
@@ -429,37 +767,56 @@ async function runBacktest() {
     if (!j.ok) throw new Error(j.error);
     const m = j.metrics;
     document.getElementById('btWarnings').innerHTML = j.warnings.map(w =>
-      `<div class="banner ${w.severity}"><b>[${w.severity}] ${w.code}:</b> ${w.detail}</div>`
+      `<div class="banner ${w.severity}"><span class="sev-tag">${w.severity}</span><div><b>${w.code}:</b> ${w.detail}</div></div>`
     ).join('');
     document.getElementById('btKpis').innerHTML = `
-      <div class="kpi"><div class="k">Net Return (After Costs)</div><div class="v ${clsNum(m.net_return_pct)}">${fmtPct(m.net_return_pct)}</div></div>
-      <div class="kpi"><div class="k">Gross Return (Naive)</div><div class="v ${clsNum(m.gross_return_pct)}">${fmtPct(m.gross_return_pct)}</div></div>
-      <div class="kpi"><div class="k">Buy &amp; Hold</div><div class="v ${clsNum(m.hodl_return_pct)}">${fmtPct(m.hodl_return_pct)}</div></div>
-      <div class="kpi"><div class="k">Fee + AMM Impact Drag</div><div class="v warn">-${(m.fee_drag_pct + m.slippage_drag_pct).toFixed(2)}%</div></div>
-      <div class="kpi"><div class="k">Net Sharpe / Sortino</div><div class="v">${m.sharpe_net} / ${m.sortino_net}</div></div>
-      <div class="kpi"><div class="k">Max Drawdown</div><div class="v bad">-${m.max_drawdown_pct}%</div></div>
-      <div class="kpi"><div class="k">1-Way Est. Cost</div><div class="v">${j.cost_model.total_one_way_bps} bps</div></div>
-      <div class="kpi"><div class="k">Trades / Win Rate</div><div class="v">${m.trade_count} / ${m.win_rate_pct ?? '—'}%</div></div>
+      <div class="kpi accent"><div class="k">Net Return (After Costs)</div><div class="v ${clsNum(m.net_return_pct)}">${fmtPct(m.net_return_pct)}</div><div class="s">${m.candles} hourly bars</div></div>
+      <div class="kpi"><div class="k">Gross Return (Naive)</div><div class="v ${clsNum(m.gross_return_pct)}">${fmtPct(m.gross_return_pct)}</div><div class="s">Zero-cost illusion</div></div>
+      <div class="kpi"><div class="k">Buy &amp; Hold</div><div class="v ${clsNum(m.hodl_return_pct)}">${fmtPct(m.hodl_return_pct)}</div><div class="s">MDD -${m.hodl_max_drawdown_pct}%</div></div>
+      <div class="kpi"><div class="k">Total Execution Drag</div><div class="v warn">-${(m.fee_drag_pct + m.slippage_drag_pct).toFixed(2)}%</div><div class="s">Fee ${m.fee_drag_pct}% + Slip ${m.slippage_drag_pct}%</div></div>
+      <div class="kpi"><div class="k">Net Sharpe / Sortino</div><div class="v">${m.sharpe_net} / ${m.sortino_net}</div><div class="s">Gross Sharpe ${m.sharpe_gross}</div></div>
+      <div class="kpi"><div class="k">Max Drawdown</div><div class="v bad">-${m.max_drawdown_pct}%</div><div class="s">In-market ${m.time_in_market_pct}%</div></div>
+      <div class="kpi"><div class="k">1-Way Est. Fill Cost</div><div class="v">${j.cost_model.total_one_way_bps} bps</div><div class="s">AMM impact ${j.cost_model.impact_bps} bps</div></div>
+      <div class="kpi"><div class="k">Trades / Win Rate</div><div class="v">${m.trade_count} / ${m.win_rate_pct ?? '—'}%</div><div class="s">PF ${m.profit_factor ?? '—'}</div></div>
     `;
-    drawMultiLineSvg('btChart', [
-      { color: '#64748b', width: 1.5, values: j.equity_curve.map(p => p.hodl) },
-      { color: '#9945ff', width: 1.8, values: j.equity_curve.map(p => p.gross) },
-      { color: '#14f195', width: 2.4, values: j.equity_curve.map(p => p.net) },
-    ]);
+
+    // Cost Drag Waterfall Strip
+    const maxAbs = Math.max(Math.abs(m.gross_return_pct), Math.abs(m.net_return_pct), m.fee_drag_pct + m.slippage_drag_pct, 1);
+    const wf = document.getElementById('btWaterfall');
+    wf.style.display = 'block';
+    wf.innerHTML = `
+      <div class="vis-title"><span>Execution Cost Breakdown (Why Zero-Slippage Backtests Lie)</span><span>1-Way Cost: ${j.cost_model.total_one_way_bps} bps</span></div>
+      <div class="bar-row"><span>Naive Gross</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.abs(m.gross_return_pct)/maxAbs*100)}%;background:#9945ff"></div></div><b class="${clsNum(m.gross_return_pct)}">${fmtPct(m.gross_return_pct)}</b></div>
+      <div class="bar-row"><span>DEX Swap Fees</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, m.fee_drag_pct/maxAbs*100)}%;background:#f59e0b"></div></div><b class="warn">-${m.fee_drag_pct}%</b></div>
+      <div class="bar-row"><span>AMM Impact + MEV</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, m.slippage_drag_pct/maxAbs*100)}%;background:#f43f5e"></div></div><b class="bad">-${m.slippage_drag_pct}%</b></div>
+      <div class="bar-row"><span>Realized Net</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.abs(m.net_return_pct)/maxAbs*100)}%;background:#14f195"></div></div><b class="${clsNum(m.net_return_pct)}">${fmtPct(m.net_return_pct)}</b></div>
+    `;
+
+    drawInteractiveChart(
+      'btChart',
+      j.equity_curve.map(p => p.t),
+      [
+        { label: 'Buy & Hold', color: '#64748b', width: 1.5, values: j.equity_curve.map(p => p.hodl) },
+        { label: 'Gross (0-Cost)', color: '#9945ff', width: 1.8, values: j.equity_curve.map(p => p.gross) },
+        { label: 'Net Strategy', color: '#14f195', width: 2.4, values: j.equity_curve.map(p => p.net) },
+      ],
+      v => v.toFixed(3) + 'x'
+    );
+
     document.getElementById('btTrades').innerHTML = j.trades.slice().reverse().map(t => `
       <tr>
         <td class="mono">${new Date(t.t * 1000).toISOString().slice(0,16).replace('T',' ')}</td>
         <td class="${t.action==='BUY'?'good':'bad'}"><b>${t.action}</b></td>
         <td class="mono">${Number(t.price).toPrecision(6)}</td>
         <td>${t.cost_bps} bps</td>
-        <td class="${t.trade_net_pnl_pct===null?'':clsNum(t.trade_net_pnl_pct)}">${t.trade_net_pnl_pct===null?'—':fmtPct(t.trade_net_pnl_pct)}</td>
+        <td class="${t.trade_net_pnl_pct===null?'':clsNum(t.trade_net_pnl_pct)}"><b>${t.trade_net_pnl_pct===null?'—':fmtPct(t.trade_net_pnl_pct)}</b></td>
       </tr>
     `).join('') || '<tr><td colspan="5" style="color:var(--muted)">No trades triggered in window.</td></tr>';
-    document.getElementById('btSource').textContent = 'CoinGecko Onchain Sources: ' + j.sources.join(' | ');
+    document.getElementById('btSource').textContent = 'CoinGecko Onchain Sources: ' + j.sources.join('  |  ');
   } catch (e) {
-    document.getElementById('btWarnings').innerHTML = `<div class="banner HIGH"><b>Error:</b> ${e.message}</div>`;
+    document.getElementById('btWarnings').innerHTML = `<div class="banner HIGH"><span class="sev-tag">ERR</span><div>${e.message}</div></div>`;
   } finally {
-    btn.disabled = false; btn.textContent = 'Run Backtest';
+    btn.disabled = false; btn.textContent = 'Run Live Backtest';
   }
 }
 
@@ -480,16 +837,32 @@ async function runLpPlan() {
     if (!j.ok) throw new Error(j.error);
     const s = j.summary;
     document.getElementById('lpKpis').innerHTML = `
-      <div class="kpi"><div class="k">LP Net vs 50/50 HODL</div><div class="v ${clsNum(s.net_vs_hodl_usd)}">${fmtUsd(s.net_vs_hodl_usd)} (${fmtPct(s.net_vs_hodl_pct)})</div></div>
-      <div class="kpi"><div class="k">Fees Earned (${s.window_days}d)</div><div class="v good">${fmtUsd(s.fees_earned_usd)} (${s.est_fee_apr_pct}% APR)</div></div>
-      <div class="kpi"><div class="k">Final / Worst IL</div><div class="v bad">${s.final_il_pct}% / ${s.worst_il_pct}%</div></div>
-      <div class="kpi"><div class="k">Time In-Range / Eff.</div><div class="v">${s.time_in_range_pct}% (${j.params.capital_efficiency_x}x)</div></div>
+      <div class="kpi accent"><div class="k">LP Net vs 50/50 HODL</div><div class="v ${clsNum(s.net_vs_hodl_usd)}">${fmtUsd(s.net_vs_hodl_usd)}</div><div class="s">${fmtPct(s.net_vs_hodl_pct)} over ${s.window_days}d</div></div>
+      <div class="kpi"><div class="k">Fees Earned</div><div class="v good">${fmtUsd(s.fees_earned_usd)}</div><div class="s">Est ${s.est_fee_apr_pct}% APR</div></div>
+      <div class="kpi"><div class="k">Final / Worst IL</div><div class="v bad">${s.final_il_pct}% / ${s.worst_il_pct}%</div><div class="s">Breakeven ${s.breakeven_days}d</div></div>
+      <div class="kpi"><div class="k">Time In-Range</div><div class="v">${s.time_in_range_pct}%</div><div class="s">Cap. Efficiency ${j.params.capital_efficiency_x}x</div></div>
     `;
-    drawMultiLineSvg('lpChart', [
-      { color: '#64748b', width: 1.8, values: j.curve.map(p => p.hodl_usd) },
-      { color: '#14f195', width: 2.4, values: j.curve.map(p => p.lp_net_usd) },
-    ]);
-    document.getElementById('lpSource').textContent = 'CoinGecko Onchain Sources: ' + j.sources.join(' | ');
+    const rv = document.getElementById('lpRangeVis');
+    rv.style.display = 'block';
+    const lo = j.params.range_lower_price, hi = j.params.range_upper_price;
+    rv.innerHTML = `
+      <div class="vis-title">
+        <span>Active LP Price Band (${j.params.range_pct > 0 ? '±'+j.params.range_pct+'%' : 'Full Range'})</span>
+        <span class="mono">${hi ? '['+lo+' .. '+hi+']' : '[0 .. ∞]'}</span>
+      </div>
+      <div class="bar-track" style="height:9px"><div class="bar-fill" style="width:${s.time_in_range_pct}%;background:linear-gradient(90deg,#38bdf8,#14f195)"></div></div>
+    `;
+
+    drawInteractiveChart(
+      'lpChart',
+      j.curve.map(p => p.t),
+      [
+        { label: '50/50 HODL', color: '#64748b', width: 1.8, values: j.curve.map(p => p.hodl_usd) },
+        { label: 'LP Net (Fees - IL)', color: '#14f195', width: 2.5, values: j.curve.map(p => p.lp_net_usd) },
+      ],
+      v => fmtUsd(v)
+    );
+    document.getElementById('lpSource').textContent = 'CoinGecko Onchain Sources: ' + j.sources.join('  |  ');
   } catch (e) {
     document.getElementById('lpSource').textContent = 'Error: ' + e.message;
   }
@@ -504,7 +877,7 @@ async function runLpCompare() {
   document.getElementById('lpCompareBody').innerHTML = j.pools.map(p => `
     <tr>
       <td><b>${p.name}</b></td>
-      <td>${p.dex}</td>
+      <td><span class="dex-badge ${dexClass(p.dex)}">${p.dex}</span></td>
       <td>${p.fee_bps} bps</td>
       <td>${fmtUsd(p.reserve_usd)}</td>
       <td>${fmtUsd(p.volume_24h_usd)}</td>
@@ -532,10 +905,10 @@ async function runExecutionAudit() {
       <td class="${t.kind==='buy'?'good':'bad'}"><b>${(t.kind||'').toUpperCase()}</b></td>
       <td>${fmtUsd(t.volume_usd)}</td>
       <td class="mono">${Number(t.price_usd).toPrecision(6)}</td>
-      <td class="${t.slippage_bps>0?'bad':'good'}">${t.slippage_bps} bps</td>
+      <td class="${t.slippage_bps>0?'bad':'good'}"><b>${t.slippage_bps} bps</b></td>
     </tr>
   `).join('');
-  document.getElementById('auditSource').textContent = 'Sources: ' + j.sources.join(' | ');
+  document.getElementById('auditSource').textContent = 'Sources: ' + j.sources.join('  |  ');
 }
 
 async function connectWallet() {
@@ -565,8 +938,8 @@ async function inspectWallet() {
   const j = await res.json();
   if (!j.ok) { document.getElementById('walletSource').textContent = 'Error: ' + j.error; return; }
   document.getElementById('walletKpis').innerHTML = `
-    <div class="kpi"><div class="k">Total Known Value</div><div class="v good">${fmtUsd(j.total_known_usd)}</div></div>
-    <div class="kpi"><div class="k">Active Token Accounts</div><div class="v">${j.token_count}</div></div>
+    <div class="kpi accent"><div class="k">Total Known Value</div><div class="v good">${fmtUsd(j.total_known_usd)}</div></div>
+    <div class="kpi"><div class="k">Token Accounts</div><div class="v">${j.token_count}</div></div>
   `;
   document.getElementById('walletBody').innerHTML = j.holdings.map(h => `
     <tr>
@@ -576,7 +949,7 @@ async function inspectWallet() {
       <td><b>${fmtUsd(h.value_usd)}</b></td>
     </tr>
   `).join('');
-  document.getElementById('walletSource').textContent = `Solana RPC: ${j.rpc_source} | CoinGecko: ${j.price_source}`;
+  document.getElementById('walletSource').textContent = `Solana RPC: ${j.rpc_source}  |  CoinGecko: ${j.price_source}`;
 }
 
 // Initial boot
