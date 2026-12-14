@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "solana-pool-lab"
+version = "1.0.0"
+description = "Survivorship-bias-free Solana DEX backtester, concentrated LP IL-vs-Fee planner, and execution-quality auditor powered by CoinGecko Onchain API and Solana RPC."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+
+[project.scripts]
+solana-pool-lab = "solana_pool_lab.__main__:main"

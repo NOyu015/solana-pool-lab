@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SolanaPoolLab — Solana DEX Backtester & LP Risk Planner</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #121826;
+    --panel2: #182133;
+    --border: #25324a;
+    --text: #e6edf7;
+    --muted: #93a4bd;
+    --accent: #14f195;
+    --accent2: #9945ff;
+    --warn: #f59e0b;
+    --bad: #ef4444;
+    --good: #22c55e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 18px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo {
+    width: 28px; height: 28px; border-radius: 7px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    display: grid; place-items: center; font-weight: 800; color: #081018; font-size: 13px;
+  }
+  .brand h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 0.2px; }
+  .brand span { color: var(--muted); font-size: 12px; }
+  .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    padding: 4px 9px; border-radius: 999px; font-size: 11px;
+    background: var(--panel2); border: 1px solid var(--border); color: var(--muted);
+  }
+  .pill b { color: var(--accent); }
+  button {
+    cursor: pointer; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--panel2); color: var(--text); padding: 6px 11px; font-size: 12px; font-weight: 600;
+  }
+  button.primary {
+    background: linear-gradient(135deg, #14f195, #0ec47a);
+    color: #07130e; border-color: #14f195;
+  }
+  button.wallet {
+    background: linear-gradient(135deg, #9945ff, #7928ca);
+    color: #fff; border-color: #9945ff;
+  }
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+  .wrap { max-width: 1220px; margin: 0 auto; padding: 14px 16px 36px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tab {
+    padding: 7px 13px; border-radius: 7px; background: var(--panel);
+    border: 1px solid var(--border); color: var(--muted); font-weight: 600; font-size: 12px;
+  }
+  .tab.active { background: var(--panel2); color: var(--accent); border-color: var(--accent); }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 13px 15px; margin-bottom: 12px;
+  }
+  .card h2 { margin: 0 0 10px; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
+  .grid { display: grid; gap: 10px; }
+  .grid-2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .grid-4 { grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); }
+  input, select {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 9px; font-size: 12px; min-width: 110px;
+  }
+  input.wide { min-width: 240px; flex: 1; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .chip {
+    font-size: 11px; padding: 3px 8px; border-radius: 999px;
+    background: var(--bg); border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+  }
+  .chip:hover, .chip.active { border-color: var(--accent); color: var(--accent); }
+  .kpi {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px;
+  }
+  .kpi .k { font-size: 11px; color: var(--muted); }
+  .kpi .v { font-size: 16px; font-weight: 700; margin-top: 2px; }
+  .good { color: var(--good); }
+  .bad { color: var(--bad); }
+  .warn { color: var(--warn); }
+  .banner {
+    padding: 8px 10px; border-radius: 7px; font-size: 12px; margin-bottom: 6px;
+    border: 1px solid var(--border); background: var(--bg);
+  }
+  .banner.HIGH { border-color: rgba(239,68,68,.55); background: rgba(239,68,68,.09); }
+  .banner.MEDIUM { border-color: rgba(245,158,11,.55); background: rgba(245,158,11,.09); }
+  .banner.INFO { border-color: rgba(20,241,149,.35); background: rgba(20,241,149,.06); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; }
+  tr:hover td { background: rgba(255,255,255,.02); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+  .chart-box {
+    width: 100%; height: 220px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px; overflow: hidden;
+  }
+  .legend { display: flex; gap: 14px; font-size: 11px; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 10px; height: 3px; vertical-align: middle; margin-right: 4px; }
+  .hidden { display: none; }
+  .status { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .source-line { font-size: 11px; color: var(--muted); word-break: break-all; margin-top: 8px; }
+  .scroll { overflow-x: auto; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">SP</div>
+    <div>
+      <h1>SolanaPoolLab</h1>
+      <span>Survivorship-Bias-Free Solana DEX Backtester &amp; LP Risk Planner</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="pill">Data: <b>CoinGecko Onchain + Solana RPC</b></span>
+    <button class="wallet" id="walletBtn" onclick="connectWallet()">Connect Phantom / Solflare</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="card">
+    <div class="controls">
+      <label style="flex:1;min-width:220px;">
+        Search Solana Token / Paste Pool Address (Raydium, Orca, Meteora, PumpSwap)
+        <input class="wide" id="searchInput" value="SOL" placeholder="SOL, JUP, BONK, WIF, or pool address..." />
+      </label>
+      <button class="primary" onclick="searchPools()">Find Live Pools</button>
+      <button onclick="loadTrending()">Trending Solana Pools</button>
+    </div>
+    <div class="chips" id="quickTokens">
+      <span class="chip" onclick="quickSearch('SOL')">SOL</span>
+      <span class="chip" onclick="quickSearch('JUP')">JUP</span>
+      <span class="chip" onclick="quickSearch('JITOSOL')">JITOSOL</span>
+      <span class="chip" onclick="quickSearch('RAY')">RAY</span>
+      <span class="chip" onclick="quickSearch('BONK')">BONK</span>
+      <span class="chip" onclick="quickSearch('WIF')">WIF</span>
+      <span class="chip" onclick="quickSearch('POPCAT')">POPCAT</span>
+    </div>
+    <div class="status" id="poolStatus">Loading live Solana pools from CoinGecko Onchain API...</div>
+    <div class="scroll" style="margin-top:8px;max-height:190px;overflow-y:auto;">
+      <table>
+        <thead>
+          <tr><th>Pool</th><th>DEX</th><th>Fee</th><th>TVL (USD)</th><th>24h Vol</th><th>24h Chg</th><th>Action</th></tr>
+        </thead>
+        <tbody id="poolTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="backtest" onclick="switchTab('backtest')">1. DEX Strategy Backtester</button>
+    <button class="tab" data-tab="lp" onclick="switchTab('lp')">2. LP IL vs Fee Planner</button>
+    <button class="tab" data-tab="audit" onclick="switchTab('audit')">3. Execution &amp; Wallet Audit</button>
+  </div>
+
+  <!-- TAB 1: BACKTESTER -->
+  <section id="tab-backtest">
+    <div class="card">
+      <h2>
+        <span>Realistic Solana DEX Backtester (Explicit Fee + AMM Price Impact)</span>
+        <span class="mono" id="selectedPoolLabel" style="color:var(--accent)">No pool selected</span>
+      </h2>
+      <div class="controls">
+        <label>Strategy
+          <select id="btStrategy">
+            <option value="ema_cross">EMA Cross (8 / 24)</option>
+            <option value="mean_reversion">Mean Reversion (Z-Score)</option>
+            <option value="vol_breakout">Volatility Breakout</option>
+            <option value="buy_and_hold">Buy &amp; Hold Benchmark</option>
+          </select>
+        </label>
+        <label>Order Size (USD)
+          <input id="btSize" type="number" value="5000" min="50" step="500" />
+        </label>
+        <label>Candles (1h)
+          <input id="btLimit" type="number" value="168" min="24" max="500" />
+        </label>
+        <label>Extra Slippage (bps)
+          <input id="btSlip" type="number" value="5" min="0" step="1" />
+        </label>
+        <button class="primary" id="btRunBtn" onclick="runBacktest()">Run Backtest</button>
+      </div>
+      <div id="btWarnings" style="margin-top:10px;"></div>
+      <div class="grid grid-4" id="btKpis" style="margin-top:10px;"></div>
+      <div style="margin-top:12px;">
+        <div class="legend">
+          <span><i style="background:#14f195"></i>Net Strategy (after fees + AMM impact)</span>
+          <span><i style="background:#9945ff"></i>Gross Strategy (naive zero-cost)</span>
+          <span><i style="background:#64748b"></i>Buy &amp; Hold</span>
+        </div>
+        <div class="chart-box" id="btChart"></div>
+      </div>
+      <div class="scroll" style="margin-top:10px;max-height:200px;overflow-y:auto;">
+        <table>
+          <thead><tr><th>Time (UTC)</th><th>Action</th><th>Fill Price</th><th>Cost (bps)</th><th>Closed Net PnL</th></tr></thead>
+          <tbody id="btTrades"></tbody>
+        </table>
+      </div>
+      <div class="source-line" id="btSource"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: LP PLANNER -->
+  <section id="tab-lp" class="hidden">
+    <div class="card">
+      <h2><span>Concentrated &amp; Full-Range LP Planner (Fee Income vs Impermanent Loss)</span></h2>
+      <div class="controls">
+        <label>Deposit (USD)
+          <input id="lpDeposit" type="number" value="10000" min="100" step="1000" />
+        </label>
+        <label>Price Range ±% (0 = Full Range)
+          <input id="lpRange" type="number" value="20" min="0" max="95" step="5" />
+        </label>
+        <label>History Window (Hours)
+          <input id="lpLimit" type="number" value="168" min="24" max="500" />
+        </label>
+        <button class="primary" onclick="runLpPlan()">Simulate LP Position</button>
+        <button onclick="runLpCompare()">Compare DEX Pools for Current Search</button>
+      </div>
+      <div class="grid grid-4" id="lpKpis" style="margin-top:10px;"></div>
+      <div style="margin-top:12px;">
+        <div class="legend">
+          <span><i style="background:#14f195"></i>LP Position (with Fees - IL)</span>
+          <span><i style="background:#64748b"></i>50/50 HODL Value</span>
+        </div>
+        <div class="chart-box" id="lpChart"></div>
+      </div>
+      <div class="source-line" id="lpSource"></div>
+    </div>
+
+    <div class="card">
+      <h2><span>Multi-DEX LP Comparison (Raydium vs Orca vs Meteora)</span></h2>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Pool</th><th>DEX</th><th>Fee</th><th>TVL</th><th>24h Vol</th><th>Vol/TVL</th><th>Est Full-Range APR</th><th>Est Daily Fee</th><th>$5k Impact</th></tr>
+          </thead>
+          <tbody id="lpCompareBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: EXECUTION & WALLET AUDIT -->
+  <section id="tab-audit" class="hidden">
+    <div class="grid grid-2">
+      <div class="card">
+        <h2><span>Live Pool Execution-Quality &amp; Slippage Audit</span></h2>
+        <button class="primary" onclick="runExecutionAudit()">Audit Selected Pool Trades</button>
+        <div class="grid grid-4" id="auditKpis" style="margin-top:10px;"></div>
+        <div class="scroll" style="margin-top:10px;max-height:240px;overflow-y:auto;">
+          <table>
+            <thead><tr><th>Side</th><th>Volume</th><th>Price</th><th>Est Slippage</th></tr></thead>
+            <tbody id="auditTrades"></tbody>
+          </table>
+        </div>
+        <div class="source-line" id="auditSource"></div>
+      </div>
+
+      <div class="card">
+        <h2><span>Solana Wallet Live Valuation (Solana RPC + CoinGecko)</span></h2>
+        <div class="controls">
+          <label style="flex:1">Solana Wallet Address (or click Connect above)
+            <input class="wide" id="walletInput" placeholder="Paste any Solana public key..." />
+          </label>
+          <button class="primary" onclick="inspectWallet()">Inspect Wallet</button>
+        </div>
+        <div class="grid grid-4" id="walletKpis" style="margin-top:10px;"></div>
+        <div class="scroll" style="margin-top:10px;max-height:240px;overflow-y:auto;">
+          <table>
+            <thead><tr><th>Token</th><th>Balance</th><th>CoinGecko Price</th><th>Value (USD)</th></tr></thead>
+            <tbody id="walletBody"></tbody>
+          </table>
+        </div>
+        <div class="source-line" id="walletSource"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+let selectedPool = null;
+
+function fmtUsd(v) {
+  if (v === null || v === undefined || isNaN(v)) return '—';
+  const n = Number(v);
+  if (Math.abs(n) >= 1e9) return '$' + (n/1e9).toFixed(2) + 'B';
+  if (Math.abs(n) >= 1e6) return '$' + (n/1e6).toFixed(2) + 'M';
+  if (Math.abs(n) >= 1e3) return '$' + (n/1e3).toFixed(1) + 'K';
+  return '$' + n.toFixed(2);
+}
+function fmtPct(v) {
+  if (v === null || v === undefined || isNaN(v)) return '—';
+  const n = Number(v);
+  return (n >= 0 ? '+' : '') + n.toFixed(2) + '%';
+}
+function clsNum(v) { return Number(v) >= 0 ? 'good' : 'bad'; }
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  ['backtest','lp','audit'].forEach(t => document.getElementById('tab-'+t).classList.toggle('hidden', t !== name));
+}
+
+function quickSearch(sym) {
+  document.getElementById('searchInput').value = sym;
+  searchPools();
+}
+
+async function searchPools() {
+  const q = document.getElementById('searchInput').value.trim() || 'SOL';
+  document.getElementById('poolStatus').textContent = `Fetching live Solana pools for "${q}" from CoinGecko...`;
+  try {
+    const r = await fetch(`/api/pools/search?q=${encodeURIComponent(q)}&limit=12`);
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error);
+    renderPoolTable(j.pools, j.source);
+  } catch (e) {
+    document.getElementById('poolStatus').textContent = 'Error: ' + e.message;
+  }
+}
+
+async function loadTrending() {
+  document.getElementById('poolStatus').textContent = 'Fetching trending Solana pools from CoinGecko...';
+  try {
+    const r = await fetch('/api/pools/trending?limit=12');
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error);
+    renderPoolTable(j.pools, j.source);
+  } catch (e) {
+    document.getElementById('poolStatus').textContent = 'Error: ' + e.message;
+  }
+}
+
+function renderPoolTable(pools, source) {
+  const tbody = document.getElementById('poolTableBody');
+  tbody.innerHTML = '';
+  if (!pools.length) {
+    document.getElementById('poolStatus').textContent = 'No pools found.';
+    return;
+  }
+  document.getElementById('poolStatus').textContent = `Loaded ${pools.length} live Solana pools (${source})`;
+  pools.forEach((p, idx) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><b>${p.name}</b><div class="mono" style="color:var(--muted)">${p.address.slice(0,8)}…${p.address.slice(-6)}</div></td>
+      <td>${p.dex}</td>
+      <td>${p.fee_bps} bps</td>
+      <td>${fmtUsd(p.reserve_usd)}</td>
+      <td>${fmtUsd(p.volume_24h_usd)}</td>
+      <td class="${clsNum(p.price_change_24h_pct)}">${fmtPct(p.price_change_24h_pct)}</td>
+      <td><button onclick='selectPool(${JSON.stringify(p).replace(/'/g,"&#39;")})'>Select</button></td>
+    `;
+    tbody.appendChild(tr);
+    if (idx === 0 && !selectedPool) selectPool(p, true);
+  });
+}
+
+function selectPool(p, autoRun=false) {
+  selectedPool = p;
+  document.getElementById('selectedPoolLabel').textContent = `${p.name} (${p.dex}, TVL ${fmtUsd(p.reserve_usd)})`;
+  if (autoRun) runBacktest();
+}
+
+function drawMultiLineSvg(containerId, seriesList) {
+  const box = document.getElementById(containerId);
+  const w = 900, h = 200, pad = 26;
+  const allVals = seriesList.flatMap(s => s.values);
+  if (allVals.length < 2) { box.innerHTML = '<div style="color:var(--muted);padding:16px">Not enough data points.</div>'; return; }
+  let minV = Math.min(...allVals), maxV = Math.max(...allVals);
+  if (maxV - minV < 1e-9) { maxV += 0.01; minV -= 0.01; }
+  const n = seriesList[0].values.length;
+  const xOf = i => pad + (i / Math.max(1, n - 1)) * (w - 2 * pad);
+  const yOf = v => h - pad - ((v - minV) / (maxV - minV)) * (h - 2 * pad);
+
+  let paths = '';
+  for (const s of seriesList) {
+    const pts = s.values.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ');
+    paths += `<polyline fill="none" stroke="${s.color}" stroke-width="${s.width || 2}" points="${pts}" />`;
+  }
+  box.innerHTML = `
+    <svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" preserveAspectRatio="none">
+      <line x1="${pad}" y1="${pad}" x2="${w-pad}" y2="${pad}" stroke="#1e293b" stroke-dasharray="3,3" />
+      <line x1="${pad}" y1="${h-pad}" x2="${w-pad}" y2="${h-pad}" stroke="#1e293b" />
+      <text x="${pad}" y="14" fill="#93a4bd" font-size="11">${maxV.toFixed(3)}</text>
+      <text x="${pad}" y="${h-6}" fill="#93a4bd" font-size="11">${minV.toFixed(3)}</text>
+      ${paths}
+    </svg>`;
+}
+
+async function runBacktest() {
+  if (!selectedPool) return;
+  const btn = document.getElementById('btRunBtn');
+  btn.disabled = true; btn.textContent = 'Running...';
+  try {
+    const res = await fetch('/api/backtest', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        pool_address: selectedPool.address,
+        strategy: document.getElementById('btStrategy').value,
+        trade_size_usd: Number(document.getElementById('btSize').value || 5000),
+        limit: Number(document.getElementById('btLimit').value || 168),
+        extra_slippage_bps: Number(document.getElementById('btSlip').value || 5),
+      })
+    });
+    const j = await res.json();
+    if (!j.ok) throw new Error(j.error);
+    const m = j.metrics;
+    document.getElementById('btWarnings').innerHTML = j.warnings.map(w =>
+      `<div class="banner ${w.severity}"><b>[${w.severity}] ${w.code}:</b> ${w.detail}</div>`
+    ).join('');
+    document.getElementById('btKpis').innerHTML = `
+      <div class="kpi"><div class="k">Net Return (After Costs)</div><div class="v ${clsNum(m.net_return_pct)}">${fmtPct(m.net_return_pct)}</div></div>
+      <div class="kpi"><div class="k">Gross Return (Naive)</div><div class="v ${clsNum(m.gross_return_pct)}">${fmtPct(m.gross_return_pct)}</div></div>
+      <div class="kpi"><div class="k">Buy &amp; Hold</div><div class="v ${clsNum(m.hodl_return_pct)}">${fmtPct(m.hodl_return_pct)}</div></div>
+      <div class="kpi"><div class="k">Fee + AMM Impact Drag</div><div class="v warn">-${(m.fee_drag_pct + m.slippage_drag_pct).toFixed(2)}%</div></div>
+      <div class="kpi"><div class="k">Net Sharpe / Sortino</div><div class="v">${m.sharpe_net} / ${m.sortino_net}</div></div>
+      <div class="kpi"><div class="k">Max Drawdown</div><div class="v bad">-${m.max_drawdown_pct}%</div></div>
+      <div class="kpi"><div class="k">1-Way Est. Cost</div><div class="v">${j.cost_model.total_one_way_bps} bps</div></div>
+      <div class="kpi"><div class="k">Trades / Win Rate</div><div class="v">${m.trade_count} / ${m.win_rate_pct ?? '—'}%</div></div>
+    `;
+    drawMultiLineSvg('btChart', [
+      { color: '#64748b', width: 1.5, values: j.equity_curve.map(p => p.hodl) },
+      { color: '#9945ff', width: 1.8, values: j.equity_curve.map(p => p.gross) },
+      { color: '#14f195', width: 2.4, values: j.equity_curve.map(p => p.net) },
+    ]);
+    document.getElementById('btTrades').innerHTML = j.trades.slice().reverse().map(t => `
+      <tr>
+        <td class="mono">${new Date(t.t * 1000).toISOString().slice(0,16).replace('T',' ')}</td>
+        <td class="${t.action==='BUY'?'good':'bad'}"><b>${t.action}</b></td>
+        <td class="mono">${Number(t.price).toPrecision(6)}</td>
+        <td>${t.cost_bps} bps</td>
+        <td class="${t.trade_net_pnl_pct===null?'':clsNum(t.trade_net_pnl_pct)}">${t.trade_net_pnl_pct===null?'—':fmtPct(t.trade_net_pnl_pct)}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="5" style="color:var(--muted)">No trades triggered in window.</td></tr>';
+    document.getElementById('btSource').textContent = 'CoinGecko Onchain Sources: ' + j.sources.join(' | ');
+  } catch (e) {
+    document.getElementById('btWarnings').innerHTML = `<div class="banner HIGH"><b>Error:</b> ${e.message}</div>`;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Run Backtest';
+  }
+}
+
+async function runLpPlan() {
+  if (!selectedPool) return;
+  try {
+    const res = await fetch('/api/lp-plan', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        pool_address: selectedPool.address,
+        deposit_usd: Number(document.getElementById('lpDeposit').value || 10000),
+        range_pct: Number(document.getElementById('lpRange').value || 20),
+        limit: Number(document.getElementById('lpLimit').value || 168),
+      })
+    });
+    const j = await res.json();
+    if (!j.ok) throw new Error(j.error);
+    const s = j.summary;
+    document.getElementById('lpKpis').innerHTML = `
+      <div class="kpi"><div class="k">LP Net vs 50/50 HODL</div><div class="v ${clsNum(s.net_vs_hodl_usd)}">${fmtUsd(s.net_vs_hodl_usd)} (${fmtPct(s.net_vs_hodl_pct)})</div></div>
+      <div class="kpi"><div class="k">Fees Earned (${s.window_days}d)</div><div class="v good">${fmtUsd(s.fees_earned_usd)} (${s.est_fee_apr_pct}% APR)</div></div>
+      <div class="kpi"><div class="k">Final / Worst IL</div><div class="v bad">${s.final_il_pct}% / ${s.worst_il_pct}%</div></div>
+      <div class="kpi"><div class="k">Time In-Range / Eff.</div><div class="v">${s.time_in_range_pct}% (${j.params.capital_efficiency_x}x)</div></div>
+    `;
+    drawMultiLineSvg('lpChart', [
+      { color: '#64748b', width: 1.8, values: j.curve.map(p => p.hodl_usd) },
+      { color: '#14f195', width: 2.4, values: j.curve.map(p => p.lp_net_usd) },
+    ]);
+    document.getElementById('lpSource').textContent = 'CoinGecko Onchain Sources: ' + j.sources.join(' | ');
+  } catch (e) {
+    document.getElementById('lpSource').textContent = 'Error: ' + e.message;
+  }
+}
+
+async function runLpCompare() {
+  const q = document.getElementById('searchInput').value.trim() || 'SOL';
+  const dep = Number(document.getElementById('lpDeposit').value || 10000);
+  const res = await fetch(`/api/lp-compare?q=${encodeURIComponent(q)}&deposit_usd=${dep}`);
+  const j = await res.json();
+  if (!j.ok) return;
+  document.getElementById('lpCompareBody').innerHTML = j.pools.map(p => `
+    <tr>
+      <td><b>${p.name}</b></td>
+      <td>${p.dex}</td>
+      <td>${p.fee_bps} bps</td>
+      <td>${fmtUsd(p.reserve_usd)}</td>
+      <td>${fmtUsd(p.volume_24h_usd)}</td>
+      <td>${p.vol_to_tvl}x</td>
+      <td class="good"><b>${p.est_full_range_apr_pct}%</b></td>
+      <td>${fmtUsd(p.est_daily_fee_usd)}/d</td>
+      <td>${p.impact_5k_bps} bps</td>
+    </tr>
+  `).join('');
+}
+
+async function runExecutionAudit() {
+  if (!selectedPool) return;
+  const res = await fetch(`/api/execution-audit?pool=${encodeURIComponent(selectedPool.address)}`);
+  const j = await res.json();
+  if (!j.ok) { document.getElementById('auditSource').textContent = 'Error: ' + j.error; return; }
+  document.getElementById('auditKpis').innerHTML = `
+    <div class="kpi"><div class="k">Trades Audited</div><div class="v">${j.trade_count}</div></div>
+    <div class="kpi"><div class="k">Avg Abs Slippage</div><div class="v warn">${j.avg_abs_slippage_bps} bps</div></div>
+    <div class="kpi"><div class="k">Hidden Slippage</div><div class="v bad">${fmtUsd(j.est_hidden_slippage_usd)}</div></div>
+    <div class="kpi"><div class="k">Buy / Sell Flow</div><div class="v">${fmtUsd(j.buy_volume_usd)} / ${fmtUsd(j.sell_volume_usd)}</div></div>
+  `;
+  document.getElementById('auditTrades').innerHTML = j.samples.map(t => `
+    <tr>
+      <td class="${t.kind==='buy'?'good':'bad'}"><b>${(t.kind||'').toUpperCase()}</b></td>
+      <td>${fmtUsd(t.volume_usd)}</td>
+      <td class="mono">${Number(t.price_usd).toPrecision(6)}</td>
+      <td class="${t.slippage_bps>0?'bad':'good'}">${t.slippage_bps} bps</td>
+    </tr>
+  `).join('');
+  document.getElementById('auditSource').textContent = 'Sources: ' + j.sources.join(' | ');
+}
+
+async function connectWallet() {
+  const provider = window.solana || window.phantom?.solana || window.solflare;
+  if (!provider) {
+    switchTab('audit');
+    document.getElementById('walletSource').textContent = 'No browser Solana wallet detected — paste any Solana public key to inspect read-only via Mainnet RPC.';
+    return;
+  }
+  try {
+    const resp = await provider.connect();
+    const pub = resp.publicKey.toString();
+    document.getElementById('walletBtn').textContent = pub.slice(0,4) + '…' + pub.slice(-4);
+    document.getElementById('walletInput').value = pub;
+    switchTab('audit');
+    inspectWallet();
+  } catch (e) {
+    document.getElementById('walletSource').textContent = 'Wallet connect cancelled: ' + e.message;
+  }
+}
+
+async function inspectWallet() {
+  const addr = document.getElementById('walletInput').value.trim();
+  if (!addr) return;
+  document.getElementById('walletSource').textContent = 'Querying Solana Mainnet RPC + CoinGecko Spot API...';
+  const res = await fetch(`/api/wallet?address=${encodeURIComponent(addr)}`);
+  const j = await res.json();
+  if (!j.ok) { document.getElementById('walletSource').textContent = 'Error: ' + j.error; return; }
+  document.getElementById('walletKpis').innerHTML = `
+    <div class="kpi"><div class="k">Total Known Value</div><div class="v good">${fmtUsd(j.total_known_usd)}</div></div>
+    <div class="kpi"><div class="k">Active Token Accounts</div><div class="v">${j.token_count}</div></div>
+  `;
+  document.getElementById('walletBody').innerHTML = j.holdings.map(h => `
+    <tr>
+      <td><b>${h.symbol}</b> <span style="color:var(--muted)">${h.name}</span></td>
+      <td class="mono">${h.amount}</td>
+      <td class="mono">${h.price_usd ? '$'+h.price_usd : '—'}</td>
+      <td><b>${fmtUsd(h.value_usd)}</b></td>
+    </tr>
+  `).join('');
+  document.getElementById('walletSource').textContent = `Solana RPC: ${j.rpc_source} | CoinGecko: ${j.price_source}`;
+}
+
+// Initial boot
+searchPools();
+</script>
+</body>
+</html>
