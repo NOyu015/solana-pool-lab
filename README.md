@@ -2,7 +2,7 @@
 
 **Honest numbers for Solana DEX traders and LPs: strategy backtests that pay real fees and price impact, LP fee-vs-impermanent-loss planning, and execution-cost audits — all on live CoinGecko Onchain data plus Solana Mainnet RPC.**
 
-Demo video: DEMO_VIDEO_URL
+Demo video (2:29): https://youtu.be/KYvkQ94e4FA
 
 ## Who it's for
 
