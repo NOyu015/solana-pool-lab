@@ -1,6 +1,6 @@
 # SolanaPoolLab
 
-**A CoinGecko-powered Solana pool workbench for strategy backtests, LP scenarios, and execution checks—with survivorship-aware risk flags, not a dead-pool history.**
+**Honest numbers for Solana DEX traders and LPs: strategy backtests that pay real fees and price impact, LP fee-vs-impermanent-loss planning, and execution-cost audits — all on live CoinGecko Onchain data plus Solana Mainnet RPC.**
 
 Demo video: DEMO_VIDEO_URL
 
